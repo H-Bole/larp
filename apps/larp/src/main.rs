@@ -166,6 +166,9 @@ enum Console {
 }
 
 fn main() -> Result<()> {
+    if try_launch_gui() {
+        return Ok(());
+    }
     larp_core::logging::init();
     larp_tracy::thread_name("larp-main");
     larp_tracy::wait_for_profiler();
@@ -276,4 +279,28 @@ pub(crate) fn default_paths(paths: Vec<PathBuf>) -> Result<Vec<PathBuf>> {
     let game = larp_core::Config::load()?.game_dir;
     anyhow::ensure!(game.is_some(), "no paths given and LARP_GAME_DIR is not set");
     Ok(game.into_iter().collect())
+}
+
+/// Launches `larp-launcher.exe` beside `larp.exe` when started without CLI arguments on Windows.
+#[cfg(windows)]
+fn try_launch_gui() -> bool {
+    if std::env::args_os().len() > 1 {
+        return false;
+    }
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    let Some(dir) = exe.parent() else {
+        return false;
+    };
+    let launcher = dir.join("larp-launcher.exe");
+    if !launcher.is_file() {
+        return false;
+    }
+    std::process::Command::new(launcher).spawn().is_ok()
+}
+
+#[cfg(not(windows))]
+fn try_launch_gui() -> bool {
+    false
 }

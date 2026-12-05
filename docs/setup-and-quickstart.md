@@ -6,9 +6,15 @@
 
 ## 1. Prerequisites & Folder Layout
 
-To run the game, you need **two things**:
-1. **Your unpacked game folder** containing `game_scarlett_master.exe`, the `.rpf` archives (`appdata0.rpf`, `common.rpf`, `levels.rpf`, etc.), and `data\ttdb\graphics\ttdb_graphics.ttpf` (`34,411,776` bytes).
-2. **The full Larp runtime folder** (which includes `configure.cmd`, `series-s.cmd`, `series-x.cmd`, `options.ini`, `bin\dlss\`, `bin\fsr\`, `bin\shader-replace\`, and `bin\SDL3.dll`).
+To run an Xbox Series title, you need **two things**:
+1. **Your unpacked title folder** containing `MicrosoftGame.config`, the executable, and its data archives.
+2. **The Larp runtime folder** (`larp-launcher.exe`, `larp.exe`, `shader-replace\`, and `D3D12\` Agility SDK `1.620.2`), either extracted from a complete release `.zip` or packaged with `.\scripts\package-release.ps1`.
+
+> [!NOTE]
+> **Using the GUI Launcher (`larp-launcher.exe`):**
+> Extract the complete release archive into any empty folder and double-click **`larp-launcher.exe`** (or double-click `larp.exe` directly). The launcher provides 7-language UI selection, title/save/cache folder pickers, safe cache clearing, automatic GPU/VRAM `Series X` vs `Series S` recommendations, one-click elevated NVIDIA `nv-profile` repair, one-click Microsoft Agility SDK download & verification, optional Streamline/DLSS & FSR folder configuration, and crash exit-code diagnostics + `zip-logs`.
+>
+> *(Power users can still use CLI commands or custom `series-s.cmd` / `series-x.cmd` scripts directly — `larp-launcher.exe` launches the exact same `larp.exe run ... --execute` CLI underneath.)*
 
 > [!WARNING]
 > **Do not run `larp.exe` in an empty folder!**

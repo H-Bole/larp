@@ -35,19 +35,16 @@ Both the **untouched original `larp` release (`1c2a608`)** and our **Community E
 
 ---
 
-## 5-Step Quick Start
+## Quick Start (GUI Launcher)
 
-> **Important:** Do **not** run `larp.exe` in an empty folder! You need the full Larp runtime folder (`configure.cmd`, `series-s.cmd`, `series-x.cmd`, `bin\dlss\`, `bin\fsr\`, `bin\shader-replace\`), then replace **`Larp\bin\larp.exe`** with the binary from [**Releases**](https://github.com/gamingwithhomie/larp/releases/latest).
-
-1. **Extract base Larp package** and replace `Larp\bin\larp.exe` with the latest Enhanced `larp.exe`.
-2. **Run `configure.cmd`** and select your unpacked game folder (containing `game_scarlett_master.exe` and `.rpf` files).
-3. **NVIDIA GPUs — Set Shader Heap once** (open **Windows PowerShell as Administrator** and paste one line):
-   ```powershell
-   & "C:\path\to\Larp\bin\larp.exe" nv-profile --mb 2048
-   ```
-   *(Use `--mb 1024` for 8 GB VRAM cards; no NVIDIA Profile Inspector needed!)*
-4. **Laptops / CPUs with Integrated Graphics:** Go to **Windows Settings > System > Display > Graphics**, add `Larp\bin\larp.exe`, and set it to **High Performance** (your dedicated GPU).
-5. **Launch via `series-s.cmd`** (recommended for 8–12 GB VRAM) or **`series-x.cmd`** (16 GB+ VRAM). **Wait for the shader compilation counter at the top of the window to reach 100%** — keyboard, mouse, and controller input are intentionally held until compilation finishes!
+1. **Extract the complete release archive** (`larp-win64-complete.zip` containing `larp-launcher.exe`, `larp.exe`, `shader-replace\`, and `D3D12\`) into an empty folder. *(Or run `.\scripts\package-release.ps1` from source to build it.)*
+2. **Double-click `larp-launcher.exe`** (or double-click `larp.exe` directly with no arguments).
+3. In the launcher:
+   - Choose your **Language** (7 languages supported).
+   - If **`D3D12\D3D12Core.dll`** is missing, click **Download & Install D3D12 (Microsoft)** (verified by Authenticode).
+   - If an NVIDIA GPU still uses the 512 MiB shader heap, click **Fix Shader Heap** (runs `larp.exe nv-profile` via UAC).
+   - Pick your unpacked Xbox Series **Title Folder**, optionally adjust Save/Cache folders or Streamline/DLSS/FSR folders, keep **Auto** console/stream budget (recommended automatically from your VRAM), and click **Launch Title**.
+4. **Wait for the pipeline compilation counter at the top of the window to reach 100%** — keyboard, mouse, and controller input are intentionally held until compilation finishes!
 
 ---
 
@@ -85,6 +82,7 @@ Attach the generated `Larp\logs\larp-logs-*.zip` along with your GPU, driver ver
 
 Features ported from **Darner** (`GPL-3.0-or-later`) and community patches into `larp.exe`:
 
+- **Graphical Launcher (`apps/larp-launcher` / `larp-launcher.exe`)** — self-contained 7-language GUI launcher with DXGI GPU/VRAM preset recommendations (`Series X` / `Series S` + `stream_budget`), one-click elevated NVIDIA shader heap repair (`nv-profile`), one-click Microsoft Agility SDK 1.620.2 fetch + Authenticode verification, safe cache clearing, Streamline/DLSS & FSR folder selection, and exit-code crash diagnostics + `zip-logs`.
 - **Phone Call & Voice Audio Fix (`xapu.dll` + `acphal.dll` + XMA2)** — full `DECODE_CONVERT_OPUS` and `CONVERT_PCM` sample-rate/pitch conversion, unaligned output safety, `ApuHeapGetState`, and XMA2 overlap-buffer carry/resume so in-game phone calls play cleanly.
 - **Custom Output Resolution Fix (`1440p` / `1080p` / `936p` / `720p`)** — prevents the `System Init` Frame 0 (`+0x247AF2D`) assert when setting custom output resolutions in `settings.ini` or `F10`.
 
@@ -111,8 +109,9 @@ Requirements: Windows 10/11 x64, Rust (`1.98+` or latest `stable`), Visual Studi
 
 ```powershell
 $env:RUSTUP_TOOLCHAIN = 'stable'
-cargo build --release -p larp
-# Then copy target\release\larp.exe into your Larp\bin\ folder!
+cargo build --release -p larp -p larp-launcher
+# Or build and assemble a complete redistributable archive (with verified Microsoft D3D12 1.620.2):
+.\scripts\package-release.ps1
 ```
 
 ---
@@ -121,6 +120,9 @@ cargo build --release -p larp
 
 - **[VIctory](https://github.com/Marvisak/VIctory)** by Marvisak and contributors (`GPL-3.0-or-later`).
 - **[Darner](https://github.com/tyr0nsur/Darner)** and contributors (`GPL-3.0-or-later`) for DualSense HID, button prompts, `nv-profile`, HDR10, exposure, AMD `amdxc64` fixes, and Z-ROX controller hold.
+- **[Foxhound](https://github.com/sebbeeee/foxhound)** (`readmet3xt-lab/foxhound`, `GPL-3.0-or-later`) for inspiring the guided launcher flow, NuGet D3D12 Agility SDK fetch + Microsoft Authenticode verification pattern, and self-contained release packaging script.
 - **[XCL](https://github.com/ivall/xcl)** by ivall and contributors (`GPL-2.0-only`) as behavioral reference.
+- **[eframe / egui](https://github.com/emilk/egui)** (`MIT OR Apache-2.0`) used by `larp-launcher`.
+- **Microsoft DirectX 12 Agility SDK** (`Microsoft.Direct3D.D3D12` 1.620.2): fetched from official NuGet and Authenticode-verified at package/setup time under Microsoft's redistributable terms (never committed to Git).
 
 Licensed under **GPL-3.0-or-later**. See [LICENSE](LICENSE).
