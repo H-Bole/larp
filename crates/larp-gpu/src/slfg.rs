@@ -207,7 +207,7 @@ pub(crate) fn init() {
 
 fn load_and_init() -> Result<(), String> {
     let dir = dir().ok_or_else(|| {
-        format!("no {INTERPOSER} found (LARP_STREAMLINE_DIR, <exe>\\streamline, <exe>\\dlss)")
+        format!("no {INTERPOSER} found (LARP_STREAMLINE_DIR, <exe>\\streamline, <exe>\\dlss, LARP_DLSS_PATH)")
     })?;
     let path = std::path::absolute(dir.join(INTERPOSER)).map_err(|e| e.to_string())?;
     if !path.is_file() {

@@ -1126,6 +1126,11 @@ pub fn spawn_larp(params: &LaunchParams<'_>) -> Result<Child> {
                 cmd.env("LARP_DLSS_NR_PATH", nr);
             }
         }
+        if std::env::var_os("LARP_STREAMLINE_DIR").is_none()
+            && dlss.join("sl.interposer.dll").is_file()
+        {
+            cmd.env("LARP_STREAMLINE_DIR", dlss);
+        }
         cmd.env("LARP_DLSS_PATH", dlss);
     }
     if let Some(fsr) = params.fsr_dir {
