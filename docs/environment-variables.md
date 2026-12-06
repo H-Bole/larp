@@ -64,6 +64,11 @@ Set these in `Larp\bin\launch.ps1` (or in your shell before running `larp.exe ru
 | `LARP_FIRST_PERSON` | `0`, `1` | `0` | The title's own first-person view (also the `F10` `first_person` row and `F7` in game). Game build 1.0.2.1 only. |
 | `LARP_PERF_STYLE` | `classic`, `darner` | `classic` | Visual style of the `F9` performance panel (`darner` uses the Darner-ported translucent dark-plum layout with FPS/VRAM graphs; also adjustable live in `F10`). |
 | `LARP_PERF_POSITION` | `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right` | `top-left` | Screen anchor position for the `F9` performance panel (also adjustable live in `F10`). |
+| `LARP_DLSS_NR` | `0`, `1`, `off`, `on` | `0` (`off`) | Opt-in native DLSS 5 Neural Rendering (NGX Feature 18), running post-tonemap pre-HUD and pre-FG (also live in `F10 -> DLSS 5`, `F11`, and `dlss5.ini`; see [docs/dlss5.md](dlss5.md)). |
+| `LARP_DLSS_NR_PATH` | `<path>` | auto-discovered | Explicit file or folder path to user-supplied `nvngx_dlssnr.dll`. |
+| `LARP_DLSS_NR_BACKEND` | `auto`, `direct`, `ngx` | `auto` | `auto` tries official driver NGX Feature 18 first and falls back to the direct `openNR` compatibility loader on RTX 40/30/20. |
+| `LARP_DLSS_NR_ALLOW_UNVERIFIED` | `0`, `1` | `0` | Allows loading a `nvngx_dlssnr.dll` whose SHA-256 does not match the recognized NVIDIA/openNR digests. |
+| `LARP_DLSS_NR_PRESET` / `STYLE` / `INTENSITY` / `LOCAL_TONE` / `LOCAL_STRUCTURE` / `SKIN_STRUCTURE` / `AUTO_MASK` / `MASK_BLEND` / `PASSES` / `FORMAT` / `BLEND` / `MIX` / `DEPTH` / `MVEC` / `SPLIT` | see [docs/dlss5.md](docs/dlss5.md) | `B` / `default` / `1.0` / `0.5` / `0.8` / `0.5` / `on` / `min` / `1` / `fp16` / `direct` / `1.0` / `engine` / `engine` / `0.0` | Startup overrides for DLSS 5 Neural Rendering knobs (also tunable live in `F10 -> DLSS 5` and `dlss5.ini`; `Ctrl+F11` toggles 50% split-screen A/B). |
 
 ### Mods, AMD Workarounds, Performance & Diagnostics
 | Variable | Values | Default | Description |
