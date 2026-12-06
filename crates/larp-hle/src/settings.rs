@@ -229,6 +229,7 @@ fn env(s: &Setting) -> Option<(String, f64)> {
             "4" if s.target == Target::FrameGenerator => Some(4.0),
             t => s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(t)).map(|c| c.value),
         },
+        Target::DlssSharpener => s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(text.trim())).map(|c| c.value),
         // A strength from 0 to 1, or off.
         Target::Sharpening => match text.trim() {
             t if t.eq_ignore_ascii_case("off") => Some(0.0),
@@ -361,6 +362,7 @@ fn ours(target: Target, value: Option<f64>) {
         Target::Upscaler => larp_gpu::dlss::ask_upscaler(value.map(|v| v as u32)),
         Target::UpscalerScale => larp_gpu::dlss::ask_scale(value.unwrap_or(0.5)),
         Target::Sharpening => larp_gpu::sharpen::ask(value.unwrap_or(0.0)),
+        Target::DlssSharpener => larp_gpu::sharpen::ask_rcas(value == Some(1.0)),
         Target::Exposure => larp_gpu::planes::ask_exposure(value.unwrap_or(0.0)),
         Target::RenoDx => larp_gpu::renodx::ask_mode(value.map(|v| v as u32)),
         Target::RenoDxPeak => larp_gpu::renodx::ask_peak(value.unwrap_or(0.0)),
@@ -441,7 +443,7 @@ fn ours_status(target: Target) -> String {
         Target::Reflex => larp_gpu::reflex::status(),
         Target::FrameGeneration => larp_gpu::dlssfg::status(),
         Target::Upscaler | Target::UpscalerScale => larp_gpu::dlss::status(),
-        Target::Sharpening => larp_gpu::sharpen::status(),
+        Target::Sharpening | Target::DlssSharpener => larp_gpu::sharpen::status(),
         Target::Exposure => larp_gpu::planes::exposure_status(),
         Target::RenoDx => larp_gpu::renodx::status(),
         Target::RenoDxPeak
@@ -838,6 +840,7 @@ unsafe fn get(block: *const u8, target: Target) -> Option<f64> {
             | Target::Reflex
             | Target::Upscaler
             | Target::Sharpening
+            | Target::DlssSharpener
             | Target::HudPlacement
             | Target::HudScale
             | Target::Exposure
@@ -911,6 +914,7 @@ unsafe fn put(block: *mut u8, target: Target, v: f64) {
             | Target::Reflex
             | Target::Upscaler
             | Target::Sharpening
+            | Target::DlssSharpener
             | Target::HudPlacement
             | Target::HudScale
             | Target::Exposure

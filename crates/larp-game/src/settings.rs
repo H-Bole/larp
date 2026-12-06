@@ -42,6 +42,8 @@ pub enum Target {
     /// The upscaled picture's sharpening (`larp_gpu::sharpen`): 0 off
     /// to 1.
     Sharpening,
+    /// Which post-DLSS sharpener to use: 0 NIS, 1 RCAS.
+    DlssSharpener,
     /// Live exposure brightness offset in EV (`larp_gpu::planes`): -2.0 to +2.0.
     Exposure,
     /// RenoDX HDR tonemapper mode (`larp_gpu::renodx`): 0 off, 1 RenoDRT, 2 DICE, 3 Hermite.
@@ -112,6 +114,7 @@ impl Target {
             Target::Upscaler => Some("DLSS where the card has it, else FSR"),
             Target::UpscalerScale => Some("performance"),
             Target::Sharpening => Some("off"),
+            Target::DlssSharpener => Some("NIS"),
             Target::Exposure => Some("0.0 EV"),
             Target::RenoDx => Some("off"),
             Target::RenoDxPeak => Some("auto"),
@@ -160,6 +163,7 @@ impl Target {
             | Target::Reflex
             | Target::Upscaler
             | Target::Sharpening
+            | Target::DlssSharpener
             | Target::HudPlacement
             | Target::HudScale
             | Target::Exposure
@@ -405,7 +409,7 @@ pub const SETTINGS: &[Setting] = &[
         key: "upscaler_sharpening",
         page: Page::Picture,
         label: "Upscaler sharpening",
-        about: "Sharpening of the upscaled picture: FSR's own under FSR, NVIDIA Image Scaling's under DLSS, none with the title's own upscaler. DittoSR sharpens by its own dittosr.ini (sharpness). The title's own sharpening never runs with an upscaler.",
+        about: "Strength for DLSS and FSR sharpening. Zero disables it. DittoSR uses its own settings.",
         target: Target::Sharpening,
         choices: &[
             c("off", 0.0),
@@ -578,6 +582,16 @@ pub const SETTINGS: &[Setting] = &[
         choices: &[c("off", 0.0), c("25%", 0.25), c("50%", 0.5), c("75%", 0.75)],
         when: When::Now,
         env: Some("LARP_DLSS_NR_SPLIT"),
+    },
+    Setting {
+        key: "dlss_sharpener",
+        page: Page::Picture,
+        label: "DLSS sharpener",
+        about: "Choose NIS or FidelityFX RCAS after DLSS. Set Upscaler sharpening above zero. FSR keeps its own RCAS.",
+        target: Target::DlssSharpener,
+        choices: &[c("NIS", 0.0), c("RCAS", 1.0)],
+        when: When::Now,
+        env: Some("LARP_DLSS_SHARPENER"),
     },
     Setting {
         key: "hud_placement",
