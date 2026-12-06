@@ -1245,7 +1245,6 @@ fn make_feature(
         ngx_flags: flags,
         preset: ngx.preset,
         reset_next: AtomicBool::new(false),
-        auto_exposure,
     })
 }
 
