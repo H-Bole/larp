@@ -348,18 +348,23 @@ pub fn ask_flare(v: f64) {
 
 pub fn status() -> String {
     let name = match mode() {
-        Mode::Off => return "Off (stock ACES LUT).".to_owned(),
+        Mode::Off => return larp_core::i18n::text("status.renodx_off").to_owned(),
         Mode::RenoDrt => "RenoDRT",
         Mode::Dice => "DICE",
         Mode::Hermite => "Hermite",
     };
-    let hdr = if crate::hdr::hdr_active() { "HDR10 active" } else { "waiting for HDR10" };
-    let lut = if LUT.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
-        "LUT hooked"
+    let hdr = larp_core::i18n::text(if crate::hdr::hdr_active() {
+        "status.renodx_hdr_active"
     } else {
-        "waiting for world LUT"
-    };
-    format!("{name}, peak {:.0} nits, {hdr}, {lut}.", peak_nits())
+        "status.renodx_hdr_waiting"
+    });
+    let lut = larp_core::i18n::text(if LUT.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
+        "status.renodx_lut_hooked"
+    } else {
+        "status.renodx_lut_waiting"
+    });
+    let peak = format!("{:.0}", peak_nits());
+    larp_core::i18n::format("status.renodx_active", &[&name, &peak, &hdr, &lut])
 }
 
 const LUT_NORM_CAP_NITS: f32 = 4000.0;

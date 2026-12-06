@@ -35,6 +35,8 @@ const DIRECT_APP_ID: u64 = 0x2448_0451;
 /// Pinned SHA-256 digests (uppercase hex) for known `nvngx_dlssnr.dll` builds.
 pub(crate) const SHA256_OFFICIAL_310_9_16: &str =
     "2BC19BC09A7B89DD44F73E2AC0108FCC586E2154BDD0830F242F4F040E28789F";
+pub(crate) const SHA256_OFFICIAL_310_8: &str =
+    "E16BCF15E16E13F527491CDF7845B2FE6521A738D8F7C9C721866A8496E1FC8E";
 pub(crate) const SHA256_OPENNR_310_9_16: &str =
     "CDFA6C1EC784867182164C7836F324F087B5C9F374D0C9FE46F54999FEABF3ED";
 pub(crate) const SHA256_OPENNR_310_8: &str =
@@ -43,6 +45,7 @@ pub(crate) const SHA256_OPENNR_310_8: &str =
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum KnownBuild {
     Official310_9_16,
+    Official310_8,
     OpenNr310_9_16,
     OpenNr310_8,
     Unknown,
@@ -52,6 +55,7 @@ impl KnownBuild {
     pub(crate) fn classify(sha256_upper: &str) -> Self {
         match sha256_upper {
             SHA256_OFFICIAL_310_9_16 => Self::Official310_9_16,
+            SHA256_OFFICIAL_310_8 => Self::Official310_8,
             SHA256_OPENNR_310_9_16 => Self::OpenNr310_9_16,
             SHA256_OPENNR_310_8 => Self::OpenNr310_8,
             _ => Self::Unknown,
@@ -61,6 +65,7 @@ impl KnownBuild {
     pub(crate) const fn label(self) -> &'static str {
         match self {
             Self::Official310_9_16 => "NVIDIA official 310.9.16.0 (Blackwell/RTX 50)",
+            Self::Official310_8 => "NVIDIA official 310.8.0.0 (Blackwell/RTX 50)",
             Self::OpenNr310_9_16 => "openNR compat-fp16-310.9.16 (Ada/Ampere/Turing)",
             Self::OpenNr310_8 => "openNR compat-fp16-310.8 (legacy)",
             Self::Unknown => "unverified/custom build",
@@ -442,10 +447,10 @@ impl Runtime {
                 info.sha256
             ));
         }
-        if info.build == KnownBuild::Official310_9_16 {
+        if matches!(info.build, KnownBuild::Official310_9_16 | KnownBuild::Official310_8) {
             tracing::warn!(
                 path = %info.path.display(),
-                "dlssnr: loading unmodified official 310.9.16.0 DLL directly; RTX 40/30/20 GPUs require the openNR compat-fp16-310.9.16 build"
+                "dlssnr: loading unmodified official NVIDIA DLL directly; RTX 40/30/20 GPUs require the openNR compat-fp16 build"
             );
         }
 
@@ -834,6 +839,7 @@ mod tests {
         );
         assert_eq!(KnownBuild::classify(SHA256_OPENNR_310_9_16), KnownBuild::OpenNr310_9_16);
         assert_eq!(KnownBuild::classify(SHA256_OFFICIAL_310_9_16), KnownBuild::Official310_9_16);
+        assert_eq!(KnownBuild::classify(SHA256_OFFICIAL_310_8), KnownBuild::Official310_8);
         assert_eq!(KnownBuild::classify(SHA256_OPENNR_310_8), KnownBuild::OpenNr310_8);
         assert_eq!(KnownBuild::classify("0000"), KnownBuild::Unknown);
     }

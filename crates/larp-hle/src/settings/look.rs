@@ -107,7 +107,10 @@ const LAYOUT: &[(&str, &[(&str, &[&str])])] = &[
     ),
     (
         "look.tab.hud",
-        &[("look.section.indicators", &["+perf_overlay", "*perf_style", "*perf_position", "+advisor"])],
+        &[(
+            "look.section.indicators",
+            &["+perf_overlay", "*perf_style", "*perf_position", "hud_placement", "hud_scale", "+advisor"],
+        )],
     ),
     (
         "look.tab.memory",
@@ -116,7 +119,10 @@ const LAYOUT: &[(&str, &[(&str, &[&str])])] = &[
     (
         "look.tab.upscaling",
         &[
-            ("look.section.upscaler", &["upscaler", "scaling_mode", "upscaler_mode", "upscaler_sharpening"]),
+            (
+                "look.section.upscaler",
+                &["upscaler", "scaling_mode", "upscaler_mode", "upscaler_sharpening", "dlss_sharpener"],
+            ),
             ("look.section.detail", &["taa", "texture_detail"]),
         ],
     ),

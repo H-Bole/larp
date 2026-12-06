@@ -211,16 +211,16 @@ pub fn ask_compare_split(v: f64) {
 pub fn status() -> String {
     let cfg = config::store().snapshot();
     if TRIPPED.load(Ordering::Relaxed) {
-        return "DLSS 5 stopped after errors (see play.log; toggle Off/On to retry)".to_owned();
+        return larp_core::i18n::text("status.dlssnr_tripped").to_owned();
     }
     let Some(prep) = PREPARED.get() else {
-        return "DLSS 5: not initialized".to_owned();
+        return larp_core::i18n::text("status.dlssnr_uninitialized").to_owned();
     };
     if !READY.load(Ordering::Relaxed) {
-        return format!("DLSS 5: {}", prep.summary);
+        return larp_core::i18n::format("status.dlssnr_unavailable", &[&prep.summary]);
     }
     if !cfg.enabled {
-        return format!("DLSS 5 off — {} (F11 toggles live)", prep.summary);
+        return larp_core::i18n::format("status.dlssnr_off", &[&prep.summary]);
     }
     let gpu = timing::eval_ms()
         .map(|ms| format!(", {ms:.2} ms GPU"))
@@ -233,15 +233,16 @@ pub fn status() -> String {
     } else {
         String::new()
     };
-    format!(
-        "DLSS 5 active: Preset {}, {}, {}%{}{}{}{}",
-        cfg.preset.short_name(),
-        cfg.style.short_name(),
-        (cfg.intensity * 100.0).round() as u32,
-        if cfg.passes > 1 { " (2x)" } else { "" },
-        split,
-        gpu,
-        delta
+    let pass_tag = if cfg.passes > 1 { " (2x)" } else { "" };
+    let extra = format!("{pass_tag}{split}{gpu}{delta}");
+    larp_core::i18n::format(
+        "status.dlssnr_active",
+        &[
+            &cfg.preset.short_name(),
+            &cfg.style.short_name(),
+            &((cfg.intensity * 100.0).round() as u32),
+            &extra,
+        ],
     )
 }
 

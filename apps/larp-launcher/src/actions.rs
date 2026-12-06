@@ -1120,6 +1120,12 @@ pub fn spawn_larp(params: &LaunchParams<'_>) -> Result<Child> {
         cmd.env("LARP_LANGUAGE", params.language);
     }
     if let Some(dlss) = params.dlss_dir {
+        if std::env::var_os("LARP_DLSS_NR_PATH").is_none() {
+            let nr = dlss.join("nvngx_dlssnr.dll");
+            if nr.is_file() {
+                cmd.env("LARP_DLSS_NR_PATH", nr);
+            }
+        }
         cmd.env("LARP_DLSS_PATH", dlss);
     }
     if let Some(fsr) = params.fsr_dir {
