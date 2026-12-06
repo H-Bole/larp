@@ -1127,8 +1127,20 @@ pub fn spawn_larp(params: &LaunchParams<'_>) -> Result<Child> {
     }
     if params.pipeline_wait_ms > 0 {
         cmd.env("LARP_PIPELINE_WAIT_MS", params.pipeline_wait_ms.to_string());
+        if std::env::var_os("LARP_PIPELINE_WAIT_MULTI_DROP").is_none() {
+            cmd.env("LARP_PIPELINE_WAIT_MULTI_DROP", "1");
+        }
     } else {
         cmd.env_remove("LARP_PIPELINE_WAIT_MS");
+        if std::env::var_os("LARP_PIPELINE_WAIT_MULTI_DROP").is_none() {
+            cmd.env_remove("LARP_PIPELINE_WAIT_MULTI_DROP");
+        }
+    }
+    if std::env::var_os("LARP_KEEP_USED").is_none() {
+        cmd.env("LARP_KEEP_USED", "1");
+    }
+    if std::env::var_os("LARP_KEEP_USED_MAX").is_none() {
+        cmd.env("LARP_KEEP_USED_MAX", "6144");
     }
     if params.skip_intro {
         cmd.env("LARP_SKIP_INTRO", "1");
