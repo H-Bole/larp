@@ -500,6 +500,7 @@ pub(crate) struct InputCopies {
 }
 
 /// A frame's inputs, from its dispatch to its present.
+#[derive(Clone)]
 pub(crate) struct Inputs {
     pub(crate) copies: Arc<InputCopies>,
     pub(crate) render: [u32; 2],
@@ -520,6 +521,13 @@ pub(crate) struct Inputs {
 /// when frame generation is off.
 pub(crate) fn take_submitted_inputs() -> Option<Inputs> {
     held(&SUBMITTED).take()
+}
+
+/// Peeks at the most recently submitted upscaler inputs without consuming them,
+/// so DLSS 5 and Streamline frame generation can share the same frame's depth
+/// and motion vectors.
+pub(crate) fn peek_submitted_inputs() -> Option<Inputs> {
+    held(&SUBMITTED).clone()
 }
 
 static COPIES: Mutex<Option<Arc<InputCopies>>> = Mutex::new(None);
@@ -1330,6 +1338,7 @@ fn make_ngx(list: &ID3D12GraphicsCommandList, picture: (u32, u32, i32), render: 
 /// What one of NGX's evaluations is told, besides its index.
 struct Evaluation<'a> {
     feature: &'a NgxFeature,
+    backbuffer: &'a ID3D12Resource,
     pictures: &'a Pictures,
     inputs: &'a Inputs,
     view: &'a View,
@@ -1340,6 +1349,28 @@ struct Evaluation<'a> {
     /// The colour without the interface (`crate::hudless`), read as
     /// `DLSSG.HUDLess`; none: the input stays empty.
     hudless: Option<&'a ID3D12Resource>,
+}
+
+/// Whether NGX frame generation generates from the HUD-free picture (`bare`)
+/// and recomposites the untouched HUD on top via [`crate::mvfg::interface`]
+/// (`LARP_FG_HUD_RECOMPOSITE`, on unless `0`/`off`/`false`/`no`).
+fn hud_recomposite() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        !std::env::var("LARP_FG_HUD_RECOMPOSITE")
+            .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"))
+    })
+}
+
+/// Whether NGX frame generation passes the title's camera clip-to-clip
+/// matrices instead of identity (`LARP_FG_CLIP_MATRICES=1`, off by default so
+/// `DLSSG.CameraMotionIncluded=1` leaves camera motion to the motion vectors).
+fn use_clip_matrices() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        std::env::var("LARP_FG_CLIP_MATRICES")
+            .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true"))
+    })
 }
 
 /// Evaluates NGX's generated frame `index` (from 1) on `list`; the result
@@ -1354,8 +1385,14 @@ fn evaluate(list: &ID3D12GraphicsCommandList, e: &Evaluation, index: u32) -> u32
     let [right, up, forward, at] = view.axes();
     let (width, height) = (inputs.render[0].max(1) as f32, inputs.render[1].max(1) as f32);
     let scale = |v: f32| if v == 0.0 { 1.0 } else { v };
+    let (clip_to_prev, prev_to_clip) = if use_clip_matrices() {
+        (&e.clip_to_earlier, &e.earlier_to_clip)
+    } else {
+        (&identity, &identity)
+    };
+    let pic_size = [e.pictures.made_for.0, e.pictures.made_for.1];
     let _held = crate::dlss::lock();
-    map.set_resource(c"DLSSG.Backbuffer", e.pictures.kept.as_raw());
+    map.set_resource(c"DLSSG.Backbuffer", e.backbuffer.as_raw());
     map.set_resource(c"DLSSG.MVecs", inputs.copies.vectors.as_raw());
     map.set_resource(c"DLSSG.Depth", inputs.copies.depth.as_raw());
     map.set_resource(
@@ -1373,8 +1410,8 @@ fn evaluate(list: &ID3D12GraphicsCommandList, e: &Evaluation, index: u32) -> u32
     map.set_pointer(c"DLSSG.CameraViewToClip", to_clip.as_ptr().cast());
     map.set_pointer(c"DLSSG.ClipToCameraView", from_clip.as_ptr().cast());
     map.set_pointer(c"DLSSG.ClipToLensClip", identity.as_ptr().cast());
-    map.set_pointer(c"DLSSG.ClipToPrevClip", e.clip_to_earlier.as_ptr().cast());
-    map.set_pointer(c"DLSSG.PrevClipToClip", e.earlier_to_clip.as_ptr().cast());
+    map.set_pointer(c"DLSSG.ClipToPrevClip", clip_to_prev.as_ptr().cast());
+    map.set_pointer(c"DLSSG.PrevClipToClip", prev_to_clip.as_ptr().cast());
     // The upscaler's jitter is in render pixels; in clip space as the title
     // gives it to its shaders: twice it, with y down, over the size.
     map.set_f32(c"DLSSG.JitterOffsetX", 2.0 * inputs.jitter[0] / width);
@@ -1406,15 +1443,24 @@ fn evaluate(list: &ID3D12GraphicsCommandList, e: &Evaluation, index: u32) -> u32
     map.set_u32(c"DLSSG.MvecDilated", 0);
     map.set_u32(c"DLSSG.MvecJittered", u32::from(inputs.vectors_jittered));
     map.set_u32(c"DLSSG.MenuDetectionEnabled", 0);
+    map.set_u32(c"DLSSG.UserInterfaceRecompositionEnabled", u32::from(e.hudless.is_some()));
     // The title's textures may be larger than the part a frame uses.
     for (base, size, used) in [
         ([c"DLSSG.MVecsSubrectBaseX", c"DLSSG.MVecsSubrectBaseY"], [c"DLSSG.MVecsSubrectWidth", c"DLSSG.MVecsSubrectHeight"], inputs.vectors_size),
         ([c"DLSSG.DepthSubrectBaseX", c"DLSSG.DepthSubrectBaseY"], [c"DLSSG.DepthSubrectWidth", c"DLSSG.DepthSubrectHeight"], inputs.render),
+        ([c"DLSSG.BackbufferSubrectBaseX", c"DLSSG.BackbufferSubrectBaseY"], [c"DLSSG.BackbufferSubrectWidth", c"DLSSG.BackbufferSubrectHeight"], pic_size),
+        ([c"DLSSG.OutputInterpolatedSubrectBaseX", c"DLSSG.OutputInterpolatedSubrectBaseY"], [c"DLSSG.OutputInterpolatedSubrectWidth", c"DLSSG.OutputInterpolatedSubrectHeight"], pic_size),
     ] {
         map.set_u32(base[0], 0);
         map.set_u32(base[1], 0);
         map.set_u32(size[0], used[0]);
         map.set_u32(size[1], used[1]);
+    }
+    if e.hudless.is_some() {
+        map.set_u32(c"DLSSG.HUDLessSubrectBaseX", 0);
+        map.set_u32(c"DLSSG.HUDLessSubrectBaseY", 0);
+        map.set_u32(c"DLSSG.HUDLessSubrectWidth", pic_size[0]);
+        map.set_u32(c"DLSSG.HUDLessSubrectHeight", pic_size[1]);
     }
     // SAFETY: an open list of ours, a live feature and its map; the
     // matrices the map points to live until the call returns.
@@ -1774,8 +1820,18 @@ pub(crate) fn present(
                 }
                 match &feature.of {
                     Of::Ngx(ngx) => {
+                        // When hudless is available and recomposite is enabled, feed NGX the
+                        // HUD-free picture as Backbuffer and stamp the untouched HUD back onto
+                        // every generated frame so UI/HUD elements never warp or stutter.
+                        let bare = fg_hudless.filter(|h| {
+                            hud_recomposite() && crate::mvfg::interface_ready() && {
+                                let (a, b) = (h.GetDesc(), pictures.kept.GetDesc());
+                                (a.Width, a.Height, a.Format) == (b.Width, b.Height, b.Format)
+                            }
+                        });
                         let evaluation = Evaluation {
                             feature: ngx,
+                            backbuffer: bare.unwrap_or(&pictures.kept),
                             pictures: &pictures,
                             inputs: &inputs,
                             view: &view,
@@ -1783,13 +1839,23 @@ pub(crate) fn present(
                             earlier_to_clip: single(&earlier.clip_to_clip_of(&view)),
                             reset,
                             count: each,
-                            hudless: fg_hudless,
+                            hudless: if bare.is_some() { None } else { fg_hudless },
                         };
                         for index in 1..=each {
                             let result = evaluate(list, &evaluation, index);
                             if !succeeded(result) {
                                 failure = Some(format!("an evaluation returned {result:#x}"));
                                 break;
+                            }
+                        }
+                        if let (None, Some(bare)) = (&failure, bare) {
+                            if let Err(why) =
+                                crate::mvfg::interface(list, &pictures.kept, bare, &pictures.generated, size, format)
+                            {
+                                static SAID: AtomicBool = AtomicBool::new(false);
+                                if !SAID.swap(true, Relaxed) {
+                                    tracing::warn!("DLSS frame generation: the interface not put back ({why})");
+                                }
                             }
                         }
                     }

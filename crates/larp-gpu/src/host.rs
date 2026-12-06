@@ -13983,9 +13983,20 @@ impl Host {
             p.meter.frame(p.hwnd);
             return Some(false);
         }
-        // Standalone DLSS 5 Neural Rendering when frame generation is off.
-        let nr_wanted = !streamline && !read_now && crate::dlssnr::active();
-        let nr_inputs = if nr_wanted { crate::dlssfg::take_submitted_inputs() } else { None };
+        if streamline {
+            let _ = crate::hudless::take_bars(shown.texture.as_raw() as usize, [own.0, own.1]);
+        }
+        // DLSS 5 Neural Rendering when NGX/FSR/MVFG frame generation did not consume this frame.
+        let nr_wanted = !read_now && crate::dlssnr::active();
+        let nr_inputs = if nr_wanted {
+            if streamline {
+                crate::dlssfg::peek_submitted_inputs()
+            } else {
+                crate::dlssfg::take_submitted_inputs()
+            }
+        } else {
+            None
+        };
         // SAFETY: our swap chain, list and a live source texture.
         unsafe {
             let index = p.swap_chain.GetCurrentBackBufferIndex();
@@ -14031,6 +14042,7 @@ impl Host {
             }
             crate::barriers::record_textures(list, &read);
             let mut nr_source: Option<ID3D12Resource> = None;
+            let mut nr_bare: Option<ID3D12Resource> = None;
             let mut nr_keep: Option<Box<dyn std::any::Any + Send>> = None;
             if nr_wanted {
                 let guides = nr_inputs.as_ref().map(|inp| crate::dlssnr::Guides {
@@ -14057,6 +14069,7 @@ impl Host {
                 if let Some(applied) =
                     crate::dlssnr::apply(self, list, [own.0, own.1], format, bare_in, with_hud_in, guides.as_ref())
                 {
+                    nr_bare = Some(applied.bare.clone());
                     nr_source = Some(applied.with_hud.unwrap_or(applied.bare));
                     nr_keep = Some(Box::new((
                         applied.keep_alive,
@@ -14162,7 +14175,30 @@ impl Host {
                 let _zone = larp_tracy::zone!("swap chain Present");
                 let called = std::time::Instant::now();
                 if streamline {
-                    crate::slfg::before_present(crate::reflex::presenting(), [width, height]);
+                    let (sl_hudless, sl_ui) = if over.is_empty() {
+                        let hudless_tag = if hudless.is_some() {
+                            nr_bare
+                                .as_ref()
+                                .map(|b| (b.clone(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE.0 as u32))
+                                .or_else(|| hudless.as_ref().map(|h| (h.clone(), D3D12_RESOURCE_STATE_COPY_DEST.0 as u32)))
+                        } else {
+                            None
+                        };
+                        (hudless_tag, None)
+                    } else {
+                        let hudless_tag = nr_bare
+                            .as_ref()
+                            .map(|b| (b.clone(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE.0 as u32))
+                            .or_else(|| crate::barriers::uniform_d3d12_state(shown).map(|s| (shown.texture.clone(), s)));
+                        let ui_tag = if !crate::hdr::hdr_active() && over.len() == 1 {
+                            crate::barriers::uniform_d3d12_state(over[0].0)
+                                .map(|s| (over[0].0.texture.clone(), s))
+                        } else {
+                            None
+                        };
+                        (hudless_tag, ui_tag)
+                    };
+                    crate::slfg::before_present(crate::reflex::presenting(), [width, height], sl_hudless, sl_ui);
                 }
                 presented(p.swap_chain.Present(0, present_flags()));
                 if streamline {
