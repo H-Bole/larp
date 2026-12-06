@@ -78,6 +78,7 @@ const LAYOUT: &[(&str, &[(&str, &[&str])])] = &[
                 &[
                     "gamma",
                     "exposure",
+                    "+lens_flare",
                     "renodx",
                     "renodx_peak",
                     "renodx_paper_white",

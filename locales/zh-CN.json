@@ -236,6 +236,8 @@
     "look.start.fixed_by": "已由 {0} 固定：不使用菜单中的选择。",
     "look.start.invert_y.about": "向前移动鼠标会向下看。",
     "look.start.invert_y.label": "反转鼠标 Y 轴",
+    "look.start.lens_flare.about": "游戏的镜头光晕效果（PhotoMode_LensFlaresMin）。关闭后在零售版 1.0.2.1 上每帧抑制光晕，下次启动时生效。",
+    "look.start.lens_flare.label": "镜头光晕",
     "look.start.mfg_unlocker.about": "从 mods 文件夹加载多帧生成解锁器，用于不支持 DLSS 多帧生成的显卡。",
     "look.start.mfg_unlocker.label": "MFG Unlocker",
     "look.start.perf_overlay.about": "从启动起显示性能面板；仍可用 F9 显示或隐藏。",

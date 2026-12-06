@@ -67,6 +67,7 @@ pub(super) const STARTS: &[Start] = &[
     },
     Start { key: "perf_overlay", store: Store::Menu, values: OFF_ON, first: Some("LARP_PERF_OVERLAY") },
     Start { key: "advisor", store: Store::Menu, values: ON_OFF, first: Some("LARP_NO_ADVISOR") },
+    Start { key: "lens_flare", store: Store::Menu, values: ON_OFF, first: Some("LARP_NO_LENS_FLARE") },
     Start {
         key: "display_mode",
         store: Store::Menu,

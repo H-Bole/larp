@@ -236,6 +236,8 @@
     "look.start.fixed_by": "Definido por {0}: a escolha do menu não é usada.",
     "look.start.invert_y.about": "Mover o mouse para frente olha para baixo.",
     "look.start.invert_y.label": "Inverter eixo Y do mouse",
+    "look.start.lens_flare.about": "Os reflexos de lente do jogo (PhotoMode_LensFlaresMin). Desativar suprime os reflexos a cada quadro na versão 1.0.2.1; vale ao reiniciar.",
+    "look.start.lens_flare.label": "Reflexos de lente",
     "look.start.mfg_unlocker.about": "Carrega o desbloqueador de geração de múltiplos quadros da pasta de mods, para placas sem a geração de múltiplos quadros do DLSS.",
     "look.start.mfg_unlocker.label": "MFG Unlocker",
     "look.start.perf_overlay.about": "Mostra o painel de desempenho desde o início; F9 continua mostrando ou ocultando.",

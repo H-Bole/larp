@@ -2272,6 +2272,53 @@ pub fn first_person(blake3_hex: &str, base: usize) {
     }
 }
 
+fn apply_lens_flares_min(_rcx: usize, base: usize) {
+    const FIND: usize = 0x49_4d20;
+    const APPLY: usize = 0x52a_9890;
+    const SET: usize = 0xab4_68c0;
+    // joaat("photomode_lensflaresmin")
+    const LENS_FLARES_MIN: u32 = 0x17e9_ad94;
+    // SAFETY: `base` is the mapped retail 1.0.2.1 title image verified before placing the hook.
+    unsafe {
+        let find: extern "system" fn(usize, u32) -> usize = std::mem::transmute(base + FIND);
+        let apply: extern "system" fn(usize, f32, i32) = std::mem::transmute(base + APPLY);
+        let modifier = find(base + SET, LENS_FLARES_MIN);
+        if modifier != 0 {
+            apply(modifier, 1.0, -1);
+        }
+    }
+}
+
+/// Disables the title's lens flares when `LARP_NO_LENS_FLARE=1` is set
+/// (retail build 1.0.2.1 only; ported from Darner `vi_patch`, which credits ZiZc3's VI-Patch).
+pub fn no_lens_flare(blake3_hex: &str, base: usize) {
+    if !std::env::var("LARP_NO_LENS_FLARE")
+        .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true"))
+    {
+        return;
+    }
+    if blake3_hex != RETAIL_BUILD {
+        tracing::warn!("hook: none for this build (no lens flare): LARP_NO_LENS_FLARE ignored");
+        return;
+    }
+    const FLARE_CALL_AT: usize = 0x49_4dc4;
+    const FLARE_CALL: [u8; 12] = [0x48, 0x8b, 0x0d, 0xc5, 0xab, 0x6e, 0x0a, 0xe8, 0xe0, 0x00, 0x00, 0x00];
+    // SAFETY: mapped title image; no title thread runs yet; bytes checked before patching.
+    let matches = unsafe {
+        std::slice::from_raw_parts((base + FLARE_CALL_AT) as *const u8, FLARE_CALL.len()) == FLARE_CALL
+    };
+    if !matches {
+        tracing::warn!("hook: lens flare call at title+{FLARE_CALL_AT:#x} did not match; LARP_NO_LENS_FLARE not applied");
+        return;
+    }
+    let old: [u8; 5] = [FLARE_CALL[7], FLARE_CALL[8], FLARE_CALL[9], FLARE_CALL[10], FLARE_CALL[11]];
+    // SAFETY: verified `call` instruction in mapped title code before title startup; target returns cleanly.
+    match unsafe { larp_loader::call_after(base + FLARE_CALL_AT + 7, &old, apply_lens_flares_min, base) } {
+        Ok(()) => tracing::info!("hook: lens flares off via LARP_NO_LENS_FLARE (PhotoMode_LensFlaresMin)"),
+        Err(e) => tracing::warn!("hook: lens flare hook not placed: {e}"),
+    }
+}
+
 /// Mip streaming's decisions as they were, for the diagnostics counts
 /// (`larp_gpu::texevents::mips`): add entry, eligible, lower caps,
 /// records' expiry, handle release, record init, owner band (the swap-in's

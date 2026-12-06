@@ -236,6 +236,8 @@
     "look.start.fixed_by": "{0} ile sabitlendi: menü seçimi kullanılmaz.",
     "look.start.invert_y.about": "Fareyi ileri itmek aşağı bakar.",
     "look.start.invert_y.label": "Fare Y eksenini ters çevir",
+    "look.start.lens_flare.about": "Oyunun mercek parlaması efektleri (PhotoMode_LensFlaresMin). Kapatıldığında 1.0.2.1 sürümünde her karede parlamayı bastırır; yeniden başlatmada geçerlidir.",
+    "look.start.lens_flare.label": "Mercek parlaması",
     "look.start.mfg_unlocker.about": "Mods klasöründen çoklu kare üretimi kilit açıcıyı yükler; DLSS çoklu kare üretimi olmayan kartlar için.",
     "look.start.mfg_unlocker.label": "MFG Unlocker",
     "look.start.perf_overlay.about": "Performans panelini baştan gösterir; F9 yine gösterir veya gizler.",

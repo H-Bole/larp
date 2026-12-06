@@ -236,6 +236,8 @@
     "look.start.fixed_by": "Fijado por {0}: no se usa la elección del menú.",
     "look.start.invert_y.about": "Mover el ratón hacia delante mira hacia abajo.",
     "look.start.invert_y.label": "Invertir el eje Y del ratón",
+    "look.start.lens_flare.about": "Los destellos de lente del juego (PhotoMode_LensFlaresMin). Desactivarlo los suprime en cada fotograma en la compilación 1.0.2.1; se aplica al reiniciar.",
+    "look.start.lens_flare.label": "Destellos de lente",
     "look.start.mfg_unlocker.about": "Carga el desbloqueador de generación multifotograma de la carpeta mods, para tarjetas sin generación multifotograma de DLSS.",
     "look.start.mfg_unlocker.label": "MFG Unlocker",
     "look.start.perf_overlay.about": "Muestra el panel de rendimiento desde el inicio; F9 sigue mostrándolo u ocultándolo.",

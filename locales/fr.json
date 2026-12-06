@@ -236,6 +236,8 @@
     "look.start.fixed_by": "Fixé par {0} : le choix du menu n’est pas utilisé.",
     "look.start.invert_y.about": "Pousser la souris vers l’avant regarde vers le bas.",
     "look.start.invert_y.label": "Inverser l’axe Y de la souris",
+    "look.start.lens_flare.about": "Les reflets optiques du jeu (PhotoMode_LensFlaresMin). Désactiver supprime les reflets à chaque image sur la version 1.0.2.1 ; effet au prochain démarrage.",
+    "look.start.lens_flare.label": "Reflets optiques (Lens Flare)",
     "look.start.mfg_unlocker.about": "Charge le déblocage de génération multi-images depuis le dossier mods, pour les cartes sans génération multi-images DLSS.",
     "look.start.mfg_unlocker.label": "MFG Unlocker",
     "look.start.perf_overlay.about": "Affiche le panneau de performances dès le démarrage ; F9 l’affiche ou le masque toujours.",
