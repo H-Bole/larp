@@ -15250,20 +15250,13 @@ fn switch_borderless(hwnd: HWND) {
         SetWindowLongPtrW(hwnd, GWL_STYLE, style & !frame);
         SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex_style & !edges);
         let m = monitor.rcMonitor;
-        // Keep height 1px short of full monitor height by default (override with LARP_BORDERLESS_EXACT=1)
-        // so Windows DWM stays in Composed Flip instead of switching to Direct/Independent Flip (MPO),
-        // which can trigger VRR/G-SYNC luminance flickering under high GPU load or "No Signal" on DSC displays.
-        let exact = std::env::var("LARP_BORDERLESS_EXACT")
-            .ok()
-            .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true"));
-        let borderless_h = if exact { m.bottom - m.top } else { (m.bottom - m.top).saturating_sub(1) };
         let _ = SetWindowPos(
             hwnd,
             Some(HWND_TOP),
             m.left,
             m.top,
             m.right - m.left,
-            borderless_h,
+            m.bottom - m.top,
             SWP_NOOWNERZORDER | SWP_FRAMECHANGED,
         );
         *WINDOWED.lock().unwrap_or_else(|e| e.into_inner()) =
@@ -15272,7 +15265,7 @@ fn switch_borderless(hwnd: HWND) {
             left = m.left,
             top = m.top,
             width = m.right - m.left,
-            height = borderless_h,
+            height = m.bottom - m.top,
             "Alt+Enter: the window covers its monitor, without a frame"
         );
     }

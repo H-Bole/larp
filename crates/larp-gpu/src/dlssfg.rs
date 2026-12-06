@@ -1353,12 +1353,13 @@ struct Evaluation<'a> {
 
 /// Whether NGX frame generation generates from the HUD-free picture (`bare`)
 /// and recomposites the untouched HUD on top via [`crate::mvfg::interface`]
-/// (`LARP_FG_HUD_RECOMPOSITE`, on unless `0`/`off`/`false`/`no`).
+/// (`LARP_FG_HUD_RECOMPOSITE=1`, off by default so NGX uses native `DLSSG.HUDLess`
+/// cleanly without overwriting semi-transparent HUD regions).
 fn hud_recomposite() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        !std::env::var("LARP_FG_HUD_RECOMPOSITE")
-            .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"))
+        std::env::var("LARP_FG_HUD_RECOMPOSITE")
+            .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true"))
     })
 }
 
